@@ -1,0 +1,11 @@
+# Files not uploaded by `gcloud run deploy --source .`
+.git
+.gitignore
+.gradle/
+build/
+out/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.env

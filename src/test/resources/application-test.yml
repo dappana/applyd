@@ -1,0 +1,15 @@
+# The DataSource comes from EmbeddedPostgresConfig (a real PostgreSQL started for the tests), and Flyway applies
+# the production migrations to it.
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client-id
+            client-secret: test-client-secret
+
+app:
+  base-url: http://localhost:8080
+  # Test-only key (32 zero bytes).
+  token-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

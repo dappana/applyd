@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: job-tracker-mcp
+
+  datasource:
+    # Must be a JDBC URL, e.g. jdbc:postgresql://localhost:5432/jobtracker
+    # or for Neon: jdbc:postgresql://ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      # Small pool: personal-scale traffic, and free hosted Postgres tiers limit connections.
+      maximum-pool-size: 3
+      minimum-idle: 0
+      # Recycle connections before a serverless database (e.g. Neon) suspends and drops them.
+      idle-timeout: 120000
+      max-lifetime: 300000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema is owned by Flyway (src/main/resources/db/migration).
+      ddl-auto: none
+
+  flyway:
+    enabled: true
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            # drive.file = least privilege: the app can only see files/folders it created.
+            scope:
+              - openid
+              - email
+              - profile
+              - https://www.googleapis.com/auth/drive.file
+
+  ai:
+    mcp:
+      server:
+        name: job-tracker
+        version: 0.0.1
+        type: SYNC
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
+        instructions: >
+          Job & Resume Version Tracker. Use log_application whenever the user says they applied
+          (or are about to apply) to a job, passing the exact tailored resume (and cover letter, if any)
+          from the conversation as Markdown. Use search_applications to list or filter past applications,
+          get_application_resume to fetch the resume text used for a past application, and
+          update_application_status when the user reports progress (interview, offer, rejection).
+
+server:
+  # Cloud Run provides the port in $PORT.
+  port: ${PORT:8080}
+  # Honour X-Forwarded-* headers when running behind a TLS-terminating proxy / load balancer.
+  forward-headers-strategy: framework
+
+app:
+  # Public base URL of this server; used as the OAuth issuer and MCP resource identifier.
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  # 32-byte AES-256 key, Base64 encoded. Generate with: openssl rand -base64 32
+  token-encryption-key: ${TOKEN_ENCRYPTION_KEY}
+  # RSA key that signs access tokens (Base64 DER PKCS#8). Optional locally; required in production so tokens
+  # survive restarts. Generate with:
+  #   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64
+  jwt-signing-key: ${JWT_SIGNING_KEY:}
+  oauth:
+    access-token-ttl: 1h
+    refresh-token-ttl: 30d
+    # Allow http://localhost / http://127.0.0.1 redirect URIs (MCP Inspector, local testing).
+    allow-loopback-redirect-uris: true
+    # Redirect URIs that dynamically registered clients (RFC 7591) may use.
+    allowed-redirect-uris:
+      - https://claude.ai/api/mcp/auth_callback
+      - https://claude.com/api/mcp/auth_callback
+      - https://chatgpt.com/connector_platform_oauth_redirect
+    # Optional pre-registered (confidential) clients, e.g. for ChatGPT if you configure a fixed
+    # client in the OpenAI developer portal instead of relying on dynamic registration.
+    clients: []
+    #  - client-id: chatgpt
+    #    client-secret: ${CHATGPT_CLIENT_SECRET}
+    #    redirect-uris:
+    #      - https://chatgpt.com/connector_platform_oauth_redirect
