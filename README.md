@@ -1,4 +1,4 @@
-# Job & Resume Version Tracker (MCP Server)
+# Applyd
 
 A remote [Model Context Protocol](https://modelcontextprotocol.io) server that lets you log job applications from
 ChatGPT or Claude and save the exact tailored resume (and cover letter) from the chat into **your own Google Drive**.
@@ -7,8 +7,8 @@ ChatGPT or Claude and save the exact tailored resume (and cover letter) from the
 
 ```
 My Drive/
-└── Job Tracker/
-    ├── Job Applications Tracker                 (Google Sheet: one row per application)
+└── Applyd/
+    ├── Applyd Applications                 (Google Sheet: one row per application)
     └── <Company> - <Position> (<YYYY-MM-DD>)/
         ├── Resume_<Company>_<YYYY-MM-DD>        (Google Doc)
         └── CoverLetter_<Company>_<YYYY-MM-DD>   (Google Doc, optional)
@@ -32,7 +32,7 @@ application data are stored.
 1. ChatGPT/Claude discovers the server via `/.well-known/oauth-protected-resource` and
    `/.well-known/oauth-authorization-server`, then registers itself (RFC 7591 dynamic client registration).
 2. It sends you to `/oauth2/authorize` (OAuth 2.1 + PKCE); you sign in with Google and grant `drive.file` access.
-3. On first sign-in the server creates the **Job Tracker** folder and **Job Applications Tracker** sheet.
+3. On first sign-in the server creates the **Applyd** folder and **Applyd Applications** sheet.
 4. The server issues its own JWT access token (with a `user_id` claim) plus a rotating refresh token. On each `/mcp`
    call it exchanges your stored Google refresh token for a short-lived Google access token, cached for about 50 minutes.
 
@@ -52,7 +52,7 @@ The `drive.file` scope means the app can only see files it created, never the re
 ### 2. PostgreSQL
 
 ```bash
-createdb jobtracker
+createdb applyd
 ```
 
 Flyway creates the tables on startup (`src/main/resources/db/migration`).
@@ -61,7 +61,7 @@ Flyway creates the tables on startup (`src/main/resources/db/migration`).
 
 | Variable | Example |
 |---|---|
-| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/jobtracker` (must be a JDBC URL) |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/applyd` (must be a JDBC URL) |
 | `DATABASE_USERNAME` / `DATABASE_PASSWORD` | database credentials |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 1 |
 | `TOKEN_ENCRYPTION_KEY` | `openssl rand -base64 32` (keep it safe: losing it means everyone must reconnect) |
@@ -109,8 +109,8 @@ fits within the free tiers.
 PROJECT_ID=your-project-id
 PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
 REGION=us-central1
-SERVICE=job-tracker
-SA=jobtracker-run@$PROJECT_ID.iam.gserviceaccount.com
+SERVICE=applyd
+SA=applyd-run@$PROJECT_ID.iam.gserviceaccount.com
 APP_BASE_URL=https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app   # Cloud Run's deterministic URL
 
 gcloud services enable run.googleapis.com secretmanager.googleapis.com cloudbuild.googleapis.com \
@@ -124,7 +124,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base
   | gcloud secrets create jwt-signing-key --data-file=-
 
 # Runtime identity that may read the secrets
-gcloud iam service-accounts create jobtracker-run --display-name="Job Tracker Cloud Run"
+gcloud iam service-accounts create applyd-run --display-name="Applyd Cloud Run"
 gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$SA --role=roles/secretmanager.secretAccessor
 
 # Build (Cloud Build, using the Dockerfile) and deploy
@@ -152,7 +152,7 @@ connect ChatGPT/Claude to `$APP_BASE_URL/mcp`.
 ## Project layout
 
 ```
-com.example.demo
+dev.dappana.applyd
 ├── auth     token encryption, signing keys, Google token refresh/caching, login handler, OAuth helpers
 ├── config   settings, security filter chains, authorization server beans
 ├── drive    Drive v3 client and Markdown → Google Doc conversion

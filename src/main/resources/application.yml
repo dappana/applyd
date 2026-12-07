@@ -1,9 +1,9 @@
 spring:
   application:
-    name: job-tracker-mcp
+    name: applyd
 
   datasource:
-    # Must be a JDBC URL, e.g. jdbc:postgresql://localhost:5432/jobtracker
+    # Must be a JDBC URL, e.g. jdbc:postgresql://localhost:5432/applyd
     # or for Neon: jdbc:postgresql://ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
@@ -42,14 +42,14 @@ spring:
   ai:
     mcp:
       server:
-        name: job-tracker
+        name: applyd
         version: 0.0.1
         type: SYNC
         protocol: STREAMABLE
         streamable-http:
           mcp-endpoint: /mcp
         instructions: >
-          Job & Resume Version Tracker. Use log_application whenever the user says they applied
+          Applyd, a job & resume version tracker. Use log_application whenever the user says they applied
           (or are about to apply) to a job, passing the exact tailored resume (and cover letter, if any)
           from the conversation as Markdown. Use search_applications to list or filter past applications,
           get_application_resume to fetch the resume text used for a past application, and
